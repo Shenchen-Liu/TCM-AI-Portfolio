@@ -1,167 +1,136 @@
-# 🏗️ ToB 四诊采集工作站｜系统架构与能力扩展
+# 系统架构与数据流
 
-[返回作品集](../README.md) · [技术决策](design-decisions.md) · [工程案例](engineering-cases.md)
+[返回作品集](../README.md) · [技术选型](design-decisions.md) · [工程案例](engineering-cases.md)
 
-以 **ToB 四诊采集工作站**为核心，整合 Qwen 智能底座、双屏数字人交互、独立视觉算法服务与脉诊仪等传感设备的采集适配模块，并为诊断子 Agent 和个性化辅助诊疗预留扩展空间。**实线代表现有服务与数据流，虚线代表集成推进或后续规划。**
+系统以双屏智能四诊工作站和独立专业算法服务为两条产品线。工作站以确定性采集流程为业务骨架，以 Qwen 提供语言理解能力，以 OpenAvatarChat 提供语音数字人交互，并通过设备适配器连接真实硬件。以下以 2026-12-03 阶段性版本为基线。
 
-## 01｜整体架构：Qwen 底座、采集 Agent 与专业 Tool
-
-```mermaid
-flowchart TB
-  subgraph Human["ToB 四诊采集工作站 · 交互入口"]
-    PAT["患者屏 · Vue / Electron<br/>数字人 / 字幕 / 引导"]
-    STAFF["医助屏 · Vue / Electron<br/>发起 / 监控 / 复核"]
-    OAC["OpenAvatarChat<br/>VAD / ASR / TTS / 数字人"]
-  end
-  subgraph Brain["Qwen 智能底座 · AI 业务中枢"]
-    BACK["FastAPI<br/>会话 API / WS / 只读 SSE / 设备协调"]
-    GRAPH["LangGraph 采集 Agent<br/>问诊子图 / 阶段控制 / 检查点"]
-    QWEN["🧠 Qwen3.5-9B 智能底座<br/>当前：理解 / 字段提取 / 问句生成<br/>本地 SGLang 推理服务"]
-  end
-  subgraph Sources["外部硬件与专用算法"]
-    CAM["摄像头 / 补光灯<br/>图片 · 视频 · 媒体服务"]
-    MIC["麦克风 / 音响"]
-    PULSE["脉诊仪等传感器设备"]
-    PULSAPP["设备采集适配模块"]
-    VIS["视觉算法服务<br/>Face / Tongue / Sublingual / General<br/>独立 ToC FastAPI"]
-  end
-  subgraph Data["采集资料与后续特征层"]
-    REC[("会话信息 / 多模态媒体档案")]
-    STANDARD["标准化特征 / 医生复核<br/>离线工作持续推进"]
-  end
-  subgraph Roadmap["后续辅助诊断 · 目标架构"]
-    DIAG["诊断子 Agent<br/>候选证候 / 证据缺口 / 动态追问"]
-    TOOL["Tool 适配与权限管理<br/>算法服务 / 脉诊 / 专业检索"]
-    RAG["知识库 / RAG 与医生经验"]
-    REVIEW["医生审核 / 个性化校准"]
-  end
-  APP["ToC APP / 外部调用方"]
-
-  PAT <--> OAC
-  MIC --> OAC
-  OAC <-->|"业务回复 / 会话关联"| BACK
-  STAFF <-->|"HTTP + WebSocket"| BACK
-  BACK -->|"只读 SSE"| PAT
-  BACK <--> GRAPH
-  GRAPH <--> QWEN
-  BACK --> CAM
-  CAM --> REC
-  BACK --> REC
-  APP --> VIS
-  PULSE --> PULSAPP
-  PULSAPP -.-> BACK
-  REC -.->|"标准化接入推进"| STANDARD
-  GRAPH -.->|"后续子图/路由"| DIAG
-  QWEN -.->|"规划 / 推理与结果整合"| DIAG
-  STANDARD -.-> DIAG
-  DIAG -.-> TOOL
-  DIAG -.-> RAG
-  DIAG -.-> REVIEW
-  TOOL -.-> VIS
-  TOOL -.-> PULSAPP
-
-  classDef brain fill:#deefff,stroke:#175caa,stroke-width:3px,color:#123653;
-  classDef planned fill:#f7f7f7,stroke:#9098a4,stroke-dasharray:5 4,color:#47515d;
-  classDef ongoing fill:#fff3de,stroke:#b9802e,color:#554020;
-  class QWEN brain;
-  class DIAG,TOOL,RAG,REVIEW planned;
-  class STANDARD ongoing;
-```
-
-**Qwen 底座的准确定位**：当前 Qwen 经 SGLang 为 LangGraph 提供问诊语义理解、字段提取和受约束问句生成；PPT 描述的**规划、工具调用、结果整合**是下一阶段 Diagnosis Agent 及业务编排的目标能力，不代表模型当前直接控制全部设备、调用全部算法或输出临床诊断。
-
-**算法 Tool 的集成边界**：Face、Tongue、Sublingual、General 等 ToC 视觉 API 已具备独立部署与调用接口；它们不等于已经接入 LangGraph 的动态 Tool Calling。图中经 Tool 适配层的虚线体现**后续统一调用**，当前工作站仍主要通过自身采集流程及已有设备/服务接口协调。
-
-**脉诊仪适配**：已在 Linux 工作站完成真机串口通信、采集停止、原始 DAT 保存及离线波形回放验证。当前 LangGraph 脉诊子图仍使用 MockPulseAdapter；独立采集工具与工作站会话、医助端实时波形及统一归档的对接正在推进。
-
-**技术分工**：同机 Electron 双窗口不等于两台远程终端；窗口级操作走 IPC，医助双向控制走 WebSocket，患者状态观察走只读 SSE，图像与视频走独立媒体入口。业务状态由 FastAPI / LangGraph 协调，不由数字人独立决定。
-
-## 02｜数字人语音、问诊与模型调用链
-
-```mermaid
-sequenceDiagram
-  participant U as 患者
-  participant O as OAC：VAD/ASR
-  participant B as FastAPI：业务门面
-  participant G as LangGraph：问诊子图
-  participant Q as SGLang：Qwen
-  participant T as OAC：TTS/数字人
-  U->>O: 语音回答
-  O->>B: 识别文字 + 会话标识
-  B->>G: 恢复当前会话 / 注入输入
-  G->>Q: 字段提取与有限意图识别
-  Q-->>G: 候选结构化结果
-  G->>G: 规则检查缺项 / 确定提问目标
-  G->>Q: 受约束的自然问句生成
-  Q-->>G: 回复文本
-  G-->>B: 流式回复或固定引导
-  B-->>T: OpenAI 兼容响应
-  T-->>U: 语音播报 + 数字人动作
-  T-->>B: 播报完成等同步信号
-```
-
-这是一轮典型问诊**逻辑路径**：按具体意图，固定提示、知识回复或主动引导可能走不同分支。VAD 判断语音结束，ASR 转文字，LLM 不直接处理全部音频。OAC 的兼容模型客户端连接的是**业务中枢提供的兼容门面**，而非把采集业务写入 OAC 或由数字人直接决定下一采集阶段。
-
-**实际工程难点**：语音结束判断、ASR、非流式 NLU、下一问文本生成、TTS 和播报结束门控可能依次等待；VAD 重分段会造成一段用户回答产生多次请求。项目处理过问句重复、阶段播报与拍照争用的时序问题，也分析过串行调用造成的响应等待。**这里不声称已完成全链路低延迟改造或有可复核的端到端提速数值**。
-
-## 03｜ToB 四诊采集工作站：业务流程与数据归档
-
-```mermaid
-flowchart TD
-  A["医助准备并发起会话"] --> W["数字人欢迎 + 多轮问诊"]
-  W --> D{"必填字段与进展检查"}
-  D -->|"仍有缺项"| W
-  D -->|"完成"| F["面部图像采集"]
-  F --> TT["舌面图像采集"]
-  TT --> TB["舌下图像采集"]
-  TB --> GAIT["已有步态记录检查"]
-  GAIT --> P["脉诊阶段 / 医助确认"]
-  P --> CHECK{"采集完整性检查"}
-  CHECK -->|"按规则补采"| F
-  CHECK -->|"收尾"| R["会话记录 + 媒体归档"]
-  W -.-> H["医助接管 / 纠错"]
-  F -.-> H
-  P -.-> H
-  H -.-> W
-```
-
-- **已实现的软件基础**：主图串联采集阶段；问诊子图维护字段、意图、缺项与重试；面舌等子图按引导、等待、执行、质量检查组织流程，数据归档按同一会话关联。医助可监督、基础标注和接管。
-- **暂停与恢复**：检查点保存 Graph 的业务状态，不能自动重建活动摄像头句柄、OAC 语音连接和全部设备状态。
-- **脉诊进展**：Linux 真机采集、DAT 保存和离线波形处理已验证；当前主流程脉诊节点采用模拟适配器，正在接入真实设备数据及会话关联。
-- **尚未交付**：标准特征匹配与个性化辅助诊断 Agent 的生产闭环、医学诊断报告与临床效果评估。
-
-## 04｜下一阶段：诊断子 Agent 与 Tool 适配设计
-
-目前的 ToB 四诊采集工作站先形成**会话关联的问诊、面舌图像、视频和人工标注**，脉诊仪已具备独立真机采集基础，后续将采集结果接入统一会话及标注链路。对接诊断子 Agent 的最小数据路径可以是：
+## 01｜模块职责与技术边界
 
 ```mermaid
 flowchart LR
-  CASE["四诊采集记录"] --> NORM["特征标准化与医生审核<br/>在建"]
-  NORM -.-> DIAG["诊断子 Agent<br/>目标"]
-  DIAG -.-> CAND["候选证候与证据缺口<br/>目标"]
-  CAND -.-> NEXT["补问 / 调用专业 Tool<br/>目标"]
-  NEXT -.-> FACE["视觉算法 API<br/>已独立服务化"]
-  NEXT -.-> PULSE["Linux 脉诊采集工具<br/>已适配 / 平台 Tool 待接入"]
-  NEXT -.-> KB["知识检索 / RAG<br/>规划"]
-  NEXT -.-> DOC["医生复核与决策<br/>目标"]
+  P["患者屏"] <-->|"PCM / 音频 / 动作 WS"| O["OAC · 语音与数字人"]
+  P <-->|"本机窗口管理"| E["Electron 主进程"]
+  S["医助屏"] <-->|"本机窗口管理"| E
+  S <-->|"HTTP / WS"| A["FastAPI · SessionService"]
+  A -->|"只读 SSE"| P
+  O <-->|"OpenAI 兼容门面 / 播放回执"| A
+  A <--> G["LangGraph 主图与子图"]
+  G <--> C[("SQLite Checkpoint")]
+  G <-->|"OpenAI 兼容 API"| Q["SGLang / Qwen3.5-9B"]
+  A <--> D["相机 / 脉诊设备适配器"]
+  A --> F[("会话资料 / 媒体 / DAT")]
+  D --> F
+  F --> M["独立媒体服务"]
+  M --> P
+  M --> S
 ```
 
-这里**不是当前已经运行的自主诊断链路**。未来 Diagnosis Agent 的任务是基于标准化特征判断还需要哪类证据，并建议继续问诊或调用专业工具；由 LangGraph 管理授权、分支和人工审核，不让模型直接控制硬件。
+| 模块 | 主要职责 |
+| --- | --- |
+| Vue 3 / Electron | 患者语音交互与采集引导；医助会话控制、实时监视、历史回看及人工审核；窗口与显示器分配 |
+| FastAPI / SessionService | 会话生命周期、设备所有权、命令处理、状态发布、媒体与数据归档 |
+| LangGraph / SQLite | 主图协调采集阶段，子图处理问诊及设备任务，条件路由、暂停、恢复与检查点 |
+| OpenAvatarChat | Silero VAD、Smart Turn、SenseVoice、CosyVoice、LAM；语音上下行、数字人驱动与播放状态 |
+| SGLang / Qwen | 单次定向 NLU、结构化 JSON 输出；本地独立推理服务 |
+| 设备与媒体 | OpenCV/V4L2/FFmpeg、串口设备适配、视频与照片、DAT 原始信号及数据完整性 |
+| ToC 算法 API | 独立 General、Face、Tongue、Sublingual 服务；模型常驻、独立部署及结构化结果 |
 
-### 脉诊设备的数据链路
+工作站通过后端统一协调业务，患者端只读观察业务状态，医助端通过 WebSocket 双向控制。IPC 负责本机窗口操作，连续媒体走独立入口。检查点用于恢复图的业务状态，设备句柄、播放器和外部连接由各自生命周期管理。
 
-**已验证**：`脉诊仪 → Linux 串口采集工具 → DAT 保存 / 离线波形回放`。
+## 02｜实时语音与问诊引擎
 
-**平台接入方向**：`独立采集工具 → 工作站会话关联 → 医助端波形展示 → 标注与归档`。现有业务子图仍使用模拟适配器，真实设备采集数据的统一接入继续推进；脉象辅助诊断属于下一阶段。
+```mermaid
+sequenceDiagram
+  participant P as 患者屏
+  participant O as OAC
+  participant G as FastAPI / LangGraph
+  participant Q as Qwen / SGLang
+  P->>O: 完整一轮语音
+  O->>O: VAD 检测 + Smart Turn 判停
+  O->>O: SenseVoice 单次 ASR
+  O->>G: 识别文本 + 会话标识
+  G->>Q: 当前问题 + 目标字段 + 回答
+  Q-->>G: JSON Schema 结构化结果
+  G->>G: 校验、增量合并、有限补问或推进
+  G-->>O: 模板问句 / 业务回复
+  O-->>P: TTS 音频 + LAM 动作
+  P-->>O: 真实播放完成
+  O-->>G: 对应语音流完成回执
+```
 
-### 独立 ToC 服务与平台 Tool 的关系
+**语音交互**：VAD 提供人声检测，Smart Turn 对候选静音判断语义是否结束。正式判停后才提交整轮音频进行 ASR。半双工模式在处理和播报期间逻辑关闭输入，实际播报结束再开放收音。
 
-ToC 以 APP / 外部调用者为入口，向 **General、Face、Tongue、Sublingual** 等独立 FastAPI 服务发送请求，各服务维持自身模型生命周期并返回结构化结果，部署上由 Docker Compose 管理。
+**问诊引擎**：以 JSON 模板配置七组十二字段及话术，固定字段契约内支持分组、顺序和文案调整。LLM 只抽取当前问题所需的字段；规则判断下一问、有限补问与完成条件。明确否定、明确未知和未回答分别处理；医助人工修改允许覆盖自动结果。集中审核确认缺损后保存。
 
-如果未来作为平台 Tool，先做**统一输入输出适配、超时/错误边界、会话关联和调用权限控制**，再由诊断子 Agent 通过业务编排访问这些接口。**独立 API 的完成，不等于已实现 Agent 的动态工具调用。**
+**业务时序**：OAC 使用 OpenAI 兼容门面将会话关联到 LangGraph，而非直接控制设备。播放完成回执按连接及语音流标识关联当前业务任务，避免旧回执推进新阶段。面舌采集倒计时与脉诊确认均依赖对应引导完成及设备就绪条件。
 
-## 05｜为什么不是一个“大模型包办所有功能”
+## 03｜采集流程、硬件与归档
 
-ToB 四诊采集工作站采用**确定性业务骨架 + Qwen 语言能力 + 专业算法/设备服务 + 医助审核**：由 LangGraph 和代码规则控制采集阶段、缺项补问与暂停，大模型负责理解和受约束表达，采集算法/设备独立处理专业数据。后续才考虑在标准特征与医生复核基础上扩展证据缺口驱动的辅助诊断逻辑。
+```mermaid
+flowchart TD
+  A["医助开始接诊 / 步态录制"] --> B["欢迎语 / 七组问诊"]
+  B --> C{"当前组是否缺项"}
+  C -->|"有限补问"| B
+  C -->|"推进 / 完成"| D["面部、舌面、舌下采集"]
+  D --> E["左手脉诊 · 引导 / 确认 / 采集"]
+  E --> F["右手脉诊 · 引导 / 确认 / 采集"]
+  F --> R["集中审核 · 信息修正 / 缺损确认"]
+  R -->|"按需补采"| D
+  R -->|"保存"| Z["会话归档 / 收尾"]
+  H["医助控制 · 暂停 / 跳过 / 接管"] -.-> B
+  H -.-> D
+  H -.-> E
+  H -.-> F
+```
 
-ToC 视觉算法 API 是**另一条产品工程路线**，具备独立服务化部署，不应画成工作站业务的必经调用。详见 [工程案例](engineering-cases.md)。
+- **望诊与步态**：摄像头按会话复用，通过 V4L2 自动发现有效取流设备及稳定标识；面舌照片从本次新帧生成，录像保留实际采集结果。断流检测、恢复与设备占用门禁由后端协调。
+- **真实脉诊**：Linux 串口设备适配器已接入采集主流程。独立左右手确认、原始 DAT 保存、共享 Decoder、CRC 与序号校验、手动停止及异常接管形成统一链路。设备结束状态与图任务状态分别处理，停止指令绑定当前手别。
+- **数据归档**：问诊结构化结果、图像、视频、脉诊信号与人工标注按会话关联；最终集中复核与保存。真实脉诊数据可用于离线信号处理与回放。
+- **状态一致性**：医助端通过 WS 快照及增量更新接收业务状态，Patch 失败或重连时获取完整快照；患者端依据实际语音和阶段事件展示反馈。图检查点与实时设备状态分别维护。
+
+## 04｜部署、测试与可观测性
+
+```mermaid
+flowchart TB
+  subgraph Host["Linux GPU 工作站"]
+    L["整站启动器 · 模型/服务/真实推理检查"]
+    F["Electron 双屏"]
+    A["FastAPI / LangGraph · uv 宿主环境"]
+    subgraph Docker["Docker Compose"]
+      O["OAC"]
+      Q["SGLang · Qwen 权重只读挂载"]
+    end
+    L --> F
+    L --> A
+    L --> O
+    L --> Q
+    T["测试工作台 · 文本 / 语音 / 摄像头 / 脉诊 / 全链路"] --> A
+    A --> PROD[("生产数据与日志")]
+    A --> TEST[("测试数据与日志")]
+    F --> R["会话级日志归档"]
+    A --> R
+    O --> R
+    Q --> R
+  end
+```
+
+OAC 与 SGLang 使用独立容器，宿主机业务 Python 环境由 uv 管理。启动器验证模型挂载、容器健康、业务 readiness 及真实 LLM 回复，检查通过后打开双屏。测试模式复用正式业务模块与采集逻辑，隔离数据及检查点，并支持按需专项启动。
+
+会话级诊断归档包含摘要与四类服务日志，通过会话、轮次、语音流标识及时间窗口关联 ASR、NLU、播放、业务决策和前端状态转换。测试模式可保留受控的详细诊断信息；正式默认仅记录必要状态及耗时，凭据脱敏。
+
+项目仓库按工作站、诊断算法、官网拆分独立开发与部署，交付总仓使用 Git Submodule 固定版本组合。云端 API 与本地工作站有独立的部署和交接边界。
+
+## 05｜专业算法与辅助诊断扩展
+
+现有 ToC 专业算法 API 独立服务化，统一由 Docker Compose 管理，支持 CPU/GPU 配置。工作站的真实设备采集已接入业务流程，标准化临床特征已形成离线参考资源。
+
+```mermaid
+flowchart LR
+  A["四诊采集记录"] -.-> B["标准化证据 / 医生复核"]
+  B -.-> C["诊断 Agent · 候选证候 / 证据缺口"]
+  C -.-> D["专业 Tool · 算法 / 知识检索 / 补问"]
+  D -.-> C
+  C -.-> E["辅助诊断结果 / 医生审核"]
+```
+
+虚线为后续设计：将独立专业算法封装为受控 Tool，通过标准化特征构建证据层，由诊断 Agent 决定信息缺口与候选诊断，再交由医生审核。当前算法 API 尚未接入工作站的动态诊断工具链，电子病案与个性化诊断仍为后续研发方向。当前语音链路仍使用云端 CosyVoice TTS。
