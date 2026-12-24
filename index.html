@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中医多模态智能诊疗系统 · 0→1 AI 全栈作品集</title>
+  <style>
+    :root {
+      --bg: #FAFAF8;
+      --surface: #FFFFFF;
+      --surface-muted: #F3F4F2;
+      --ink: #111827;
+      --ink-secondary: #4B5563;
+      --ink-muted: #6B7280;
+      --accent: #0F766E;
+      --accent-soft: #F0FDFA;
+      --accent-border: #CCFBF1;
+      --blue: #2563EB;
+      --border: #E5E7EB;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 12px rgba(17, 24, 39, 0.03);
+      --shadow-md: 0 10px 30px rgba(17, 24, 39, 0.07);
+      --max-w: 1120px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img, video { max-width: 100%; display: block; }
+
+    /* Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(250, 250, 248, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: var(--max-w); margin: 0 auto; padding: 0 24px;
+      height: 62px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 99px; background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    .nav-links { display: flex; gap: 24px; font-size: 14px; color: var(--ink-secondary); }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-cta {
+      font-size: 13px; font-weight: 500; padding: 7px 14px; border-radius: 99px;
+      background: var(--ink); color: #fff; transition: opacity 0.15s;
+    }
+    .nav-cta:hover { opacity: 0.86; }
+
+    /* Layout */
+    .container { max-width: var(--max-w); margin: 0 auto; padding: 0 24px; }
+    section { padding: 72px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-border);
+      padding: 4px 12px; border-radius: 99px; margin-bottom: 16px;
+    }
+    h1 {
+      font-size: clamp(32px, 4.4vw, 48px); font-weight: 700; letter-spacing: -0.03em;
+      line-height: 1.15; margin-bottom: 16px;
+    }
+    h2 {
+      font-size: clamp(24px, 3vw, 32px); font-weight: 700; letter-spacing: -0.025em;
+      line-height: 1.25; margin-bottom: 12px;
+    }
+    h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 8px; }
+    .lead { font-size: 17px; color: var(--ink-secondary); max-width: 760px; }
+
+    /* Hero */
+    .hero { padding: 64px 0 72px; }
+    .tech-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 32px; }
+    .pill {
+      font-size: 12.5px; color: var(--ink-secondary); background: var(--surface);
+      border: 1px solid var(--border); padding: 4px 11px; border-radius: 99px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px; box-shadow: var(--shadow-sm);
+    }
+    .kpi-val {
+      font-size: 28px; font-weight: 700; letter-spacing: -0.03em; color: var(--ink);
+      line-height: 1.2; margin-bottom: 6px;
+    }
+    .kpi-val span { color: var(--accent); }
+    .kpi-label { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+    .kpi-sub { font-size: 12px; color: var(--ink-muted); line-height: 1.45; }
+
+    /* Hero Media */
+    .hero-frame {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 12px; box-shadow: var(--shadow-md); overflow: hidden;
+    }
+    .hero-frame img { border-radius: 12px; width: 100%; max-height: 560px; object-fit: cover; cursor: zoom-in; }
+    .caption {
+      font-size: 12.5px; color: var(--ink-muted); text-align: center; padding: 10px 8px 2px;
+    }
+
+    /* Cards & Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 28px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin-top: 28px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .card-media {
+      background: var(--surface-muted); aspect-ratio: 16 / 10; overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-media img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+    .card-media.contain img { object-fit: contain; padding: 8px; background: #fff; }
+    .card-body { padding: 18px 20px; flex: 1; }
+    .card-tag {
+      font-size: 11.5px; font-weight: 600; color: var(--accent); margin-bottom: 6px;
+      letter-spacing: 0.03em;
+    }
+    .card-body p { font-size: 13.5px; color: var(--ink-secondary); }
+
+    /* Video Banner */
+    .video-box {
+      margin-top: 28px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 16px; box-shadow: var(--shadow-sm);
+    }
+    .video-box video {
+      width: 100%; max-height: 540px; border-radius: 12px; background: #0B0F17;
+    }
+
+    /* STAR Tabs */
+    .star-tabs {
+      display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 22px;
+    }
+    .star-tab {
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink-secondary);
+      padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 500; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .star-tab.active {
+      background: var(--ink); color: #fff; border-color: var(--ink);
+    }
+    .star-panel {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 30px; box-shadow: var(--shadow-sm);
+    }
+    .star-panel.active { display: block; }
+    .star-grid {
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; align-items: start; margin-top: 18px;
+    }
+    .star-row { margin-bottom: 14px; }
+    .star-badge {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
+      border-radius: 6px; margin-right: 8px; background: var(--surface-muted); color: var(--ink);
+      vertical-align: 1px;
+    }
+    .star-badge.res { background: var(--accent-soft); color: var(--accent); }
+    .star-row p { font-size: 14.5px; color: var(--ink-secondary); display: inline; }
+
+    /* Metric Bars */
+    .metric-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .metric-box h4 { font-size: 13.5px; font-weight: 600; margin-bottom: 14px; color: var(--ink); }
+    .bar-item { margin-bottom: 14px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; color: var(--ink-secondary); }
+    .bar-track { height: 9px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: #9CA3AF; }
+    .bar-fill.good { background: var(--accent); }
+    .bar-fill.blue { background: var(--blue); }
+
+    /* Matrix Table */
+    .table-wrap {
+      margin-top: 24px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow-x: auto; box-shadow: var(--shadow-sm);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+    th, td { padding: 15px 18px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-muted); font-weight: 600; font-size: 13px; color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+
+    /* Docs Grid */
+    .doc-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .doc-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .doc-num { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+    .doc-card p { font-size: 13.5px; color: var(--ink-secondary); margin: 6px 0 14px; }
+    .doc-link { font-size: 13px; font-weight: 600; color: var(--ink); }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(17, 24, 39, 0.88); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
+
+    footer {
+      padding: 40px 0 56px; text-align: center; font-size: 13px; color: var(--ink-muted);
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .grid-2, .star-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand"><span class="brand-dot"></span>中医多模态智能诊疗系统</a>
+      <nav class="nav-links">
+        <a href="#overview">双端落地</a>
+        <a href="#workflow">临床闭环</a>
+        <a href="#star">STAR 战役</a>
+        <a href="#future">诊断 Agent</a>
+        <a href="#docs">技术白皮书</a>
+      </nav>
+      <a href="https://github.com/shenchen-liu/tcm-ai-portfolio" target="_blank" class="nav-cta">GitHub 仓库 →</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">0 → 1 AI 全栈产品与系统架构作品集 · v1.0.13</div>
+        <h1>中医多模态智能诊疗系统</h1>
+        <p class="lead">
+          主导软件产品从 0 到 1 的产品定义、架构设计与核心研发。以统一会话中枢与视觉算法中台，同步交付
+          <strong>ToB 医院双屏四诊工作站</strong> 与 <strong>ToC 商业健康管理算法服务</strong>。
+        </p>
+
+        <div class="tech-pills">
+          <span class="pill">核心技术负责人 / 全栈架构</span>
+          <span class="pill">Python · FastAPI</span>
+          <span class="pill">Vue 3 · Electron</span>
+          <span class="pill">Qwen3.5-9B · SGLang · LangGraph</span>
+          <span class="pill">OpenAvatarChat</span>
+          <span class="pill">MediaPipe · 1,590阵元脉诊</span>
+          <span class="pill">Docker · Linux AppImage</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-val">3 <span>个月</span></div>
+            <div class="kpi-label">0→1 交付并进入医院试用</div>
+            <div class="kpi-sub">迭代至 Ubuntu 桌面版 v1.0.13，同步支撑 ToC 商业 App</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val"><span>-83%</span> 延迟</div>
+            <div class="kpi-label">问诊响应 10.70s → 1.82s</div>
+            <div class="kpi-sub">单轮 LLM 调用 2→1；60 次受控实验字段准确率 33/33</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val"><span>-85%</span> 耗时</div>
+            <div class="kpi-label">视觉推理 20s → 3s</div>
+            <div class="kpi-sub">4 组微服务、9 个标准 API，检测与分析彻底解耦</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">1,590 <span>阵元</span></div>
+            <div class="kpi-label">100Hz 高维脉诊自适应解算</div>
+            <div class="kpi-sub">浮/中/沉三档空间对齐，跨工具验收逐字节一致</div>
+          </div>
+        </div>
+
+        <div class="hero-frame">
+          <img src="./assets/station.jpg" alt="双屏工作站实拍" class="zoomable" />
+          <div class="caption">双屏异显智能四诊工作站实拍 · 左：医助控制与审核工作台 ｜ 右：患者数字人交互、云台相机与阵列脉诊仪</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OVERVIEW & DEPLOYMENT -->
+    <section id="overview">
+      <div class="container">
+        <div class="eyebrow">01 · 产品全景与商业实证</div>
+        <h2>一套底层中台，双线真实落地</h2>
+        <p class="lead">
+          打破面舌视觉算法、电子脉诊仪与临床问诊各自孤立的局面，构建“核心能力中台化 + 前端多态适配”体系，让科研算法真正跑进医院诊室与消费级移动端。
+        </p>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-media"><img src="./assets/%E5%8C%BB%E9%99%A2%E8%AF%95%E7%94%A8.png" alt="合作医院试用现场" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">ToB · 医院临床试用</div>
+              <h3>合作医院真机落地验证</h3>
+              <p>双屏工作站直接部署于合作医院真实诊室环境，完整跑通从患者登记、数字人问诊到四诊归档的临床采集流。</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-media contain"><img src="./assets/%E5%95%86%E4%B8%9AAPP.jpg" alt="ToC 商业 App" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">ToC · 商业化复用</div>
+              <h3>商业健康管理 App 算法底座</h3>
+              <p>通过 Docker Compose 交付 4 组微服务、9 个标准 HTTP 接口，无缝支撑移动端面舌评估与综合健康报告。</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-media"><img src="./assets/%E5%B7%A5%E4%BD%9C%E7%AB%99%E5%8E%9F%E5%9E%8B%E5%AE%9E%E6%8B%8D%201.jpg" alt="软硬一体工作站原型" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">软硬一体 · 桌面级交付</div>
+              <h3>本地化推理与标准化发行</h3>
+              <p>单机集成云台相机、电子脉诊仪、本地大模型与数字人，以 AppImage v1.0.13 实现自检启动与无损版本回退。</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="video-box">
+          <video controls preload="metadata" poster="./assets/%E5%B7%A5%E4%BD%9C%E7%AB%99%E5%8E%9F%E5%9E%8B%E5%AE%9E%E6%8B%8D%202.jpg">
+            <source src="./assets/%E9%87%87%E9%9B%86%E7%B3%BB%E7%BB%9F%E6%BC%94%E7%A4%BA2x.mp4" type="video/mp4" />
+            您的浏览器暂不支持内嵌视频播放，请点击查看仓库视频文件。
+          </video>
+          <div class="caption">▲ 工作站全流程实机采集演示（2× 加速）：数字人多轮语音问诊 → 云台自动取景 → 双手脉诊 → 病案归档</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-STEP CLINICAL SOP -->
+    <section id="workflow">
+      <div class="container">
+        <div class="eyebrow">02 · 产品交互设计</div>
+        <h2>6 步低干扰临床四诊闭环</h2>
+        <p class="lead">
+          针对医疗设备“操作门槛高、患者配合难”的痛点，将四诊软硬件流程提炼为 6 步清晰 SOP——患者侧沉浸自然引导，医助侧高密度掌控兜底。
+        </p>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-media"><img src="./assets/screens/registration.png" alt="接诊登记" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">STEP 01</div>
+              <h3>智能建档与步态录制</h3>
+              <p>支持初诊模板、复诊历史一键调取与匿名采集；患者步入取景区自动触发步态录像。</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-media"><img src="./assets/screens/interview.png" alt="数字人问诊" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">STEP 02</div>
+              <h3>数字人多轮结构化问诊</h3>
+              <p>患者自然语音作答，状态机实时抽取主诉病史，精准识别否定/未知表达并仅追问漏答项。</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-media"><img src="./assets/screens/guidance.png" alt="面舌拍照引导" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">STEP 03</div>
+              <h3>云台自动追焦与面舌质检</h3>
+              <p>MediaPipe 伺服云台自动调整构图与倍率，依次完成面部、舌面、舌底标准化拍摄与实时主体检测。</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-media"><img src="./assets/screens/device.png" alt="双手脉诊" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">STEP 04</div>
+              <h3>双手阵列脉诊监看</h3>
+              <p>分左右手引导采集，医助屏实时监看采集进度、串口帧序号与 CRC 校验完整性。</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-media"><img src="./assets/screens/review.png" alt="审核归档" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">STEP 05</div>
+              <h3>审核兜底与原子化重采</h3>
+              <p>医助集中核对四诊缺项，支持任意单项安全重拍/重测，校验提交后再清理旧备份。</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-media"><img src="./assets/screens/case.png" alt="电子病案" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">STEP 06</div>
+              <h3>多模态电子病案回放</h3>
+              <p>一键生成含面舌特征、1,590 阵元空间热力图与同步三路波形的电子病案，支持独立只读查阅。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAR CORE BATTLES -->
+    <section id="star">
+      <div class="container">
+        <div class="eyebrow">03 · 核心战役复盘（STAR）</div>
+        <h2>四个高杠杆技术与架构突破</h2>
+        <p class="lead">剥离日常琐碎修补，聚焦真正决定产品成败的四场核心硬仗与可量化结果。</p>
+
+        <div class="star-tabs" role="tablist">
+          <button class="star-tab active" data-target="tab-llm">01 · 低延迟可控问诊 Agent</button>
+          <button class="star-tab" data-target="tab-cv">02 · 视觉中台提速 85%</button>
+          <button class="star-tab" data-target="tab-pulse">03 · 1,590 阵元脉诊与云台</button>
+          <button class="star-tab" data-target="tab-sys">04 · 高可用事务与单卡治理</button>
+        </div>
+
+        <!-- TAB 1 -->
+        <div class="star-panel active" id="tab-llm">
+          <h3>可控状态机问诊引擎：交互提速 83%，受控抽取准确率 100%</h3>
+          <div class="star-grid">
+            <div>
+              <div class="star-row"><span class="star-badge">S 背景</span><p>早期串行“全量抽取 + LLM 生成下一问”导致单轮响应长达 10.70s；患者说出“没吃药，过敏记不清”等复合表达时频繁误判漏答并反复追问。</p></div>
+              <div class="star-row"><span class="star-badge">T 目标</span><p>在单卡本地部署约束下将响应压缩至 2 秒内，同时实现对临床否定、未知与漏答的 100% 确定性区分。</p></div>
+              <div class="star-row"><span class="star-badge">A 行动</span><p>基于 LangGraph 拆分职责：Qwen3.5-9B 仅做单次定向 JSON Schema 抽取，确定性模板决定下一问（调用 2→1）；设计三态协议（"无" / null / 省略键），并在同实例 FP8 上完成 4 组×15 样例（60 次请求）定量回归选型。</p></div>
+              <div class="star-row"><span class="star-badge res">R 成果</span><p>真机端到端响应由 <strong>10.70s → 1.82s（-83%）</strong>；字段状态准确率 <strong>26/33 → 33/33（100%）</strong>，中位耗时仅 <strong>944ms</strong>（比显式嵌套状态方案快 3.1×，Token 省 72%）。</p></div>
+            </div>
+            <div class="metric-box">
+              <h4>实测性能与受控实验对比</h4>
+              <div class="bar-item">
+                <div class="bar-head"><span>端到端问诊响应 · 早期串行基线</span><strong>10.70 s</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-head"><span>端到端问诊响应 · 状态机重构后</span><strong style="color:var(--accent)">1.82 s (-83%)</strong></div>
+                <div class="bar-track"><div class="bar-fill good" style="width:17%"></div></div>
+              </div>
+              <div class="bar-item" style="margin-top:20px">
+                <div class="bar-head"><span>100% 准确率 · 显式嵌套状态方案</span><strong>2,953 ms (53 tok)</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-head"><span>100% 准确率 · 选定扁平通用方案 C</span><strong style="color:var(--blue)">944 ms (15 tok)</strong></div>
+                <div class="bar-track"><div class="bar-fill blue" style="width:32%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2 -->
+        <div class="star-panel" id="tab-cv">
+          <h3>算法生产化重构：4 组微服务、9 接口，典型舌诊耗时 20s → 3s</h3>
+          <div class="star-grid">
+            <div>
+              <div class="star-row"><span class="star-badge">S 背景</span><p>科研视觉脚本每次推理重复加载权重、反复落盘读图，典型舌诊耗时 ~20s，阻塞拍照且无法被外部 App 复用。</p></div>
+              <div class="star-row"><span class="star-badge">T 目标</span><p>将碎片化脚本升级为高可用、低延迟、ToB 与 ToC 共享的标准化算法中台。</p></div>
+              <div class="star-row"><span class="star-badge">A 行动</span><p>基于 FastAPI 重构为面部/舌面/舌底/综合评估 4 组容器化服务；启动期预热常驻模型，HTTP 字节流内存直传复用预处理；按临床时序将“实时主体检测”与“异步特征分析”解耦。</p></div>
+              <div class="star-row"><span class="star-badge res">R 成果</span><p>典型舌诊推理耗时由 <strong>20s 降至 3s（-85%）</strong>；一套 Docker Compose 中台同时驱动医院工作站实时质检与 ToC 商业 App 评估报告。</p></div>
+            </div>
+            <div class="metric-box">
+              <h4>视觉推理提速 & 中台服务分布</h4>
+              <div class="bar-item">
+                <div class="bar-head"><span>典型舌诊推理 · 科研脚本形态</span><strong>~20.0 s</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-head"><span>典型舌诊推理 · FastAPI 常驻内存化</span><strong style="color:var(--accent)">~3.0 s (-85%)</strong></div>
+                <div class="bar-track"><div class="bar-fill good" style="width:15%"></div></div>
+              </div>
+              <p style="font-size:12.5px; color:var(--ink-secondary); margin-top:16px;">
+                <strong>9 个标准 API 布局：</strong>面部服务（3）· 舌面服务（2）· 舌底服务（2）· 综合评估（2）。工作站默认直连前 3 组视觉服务，App 复用全部 4 组。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3 -->
+        <div class="star-panel" id="tab-pulse">
+          <h3>软硬一体协同：云台视觉伺服 + 1,590 阵元脉诊空间定位引擎</h3>
+          <div class="star-grid">
+            <div>
+              <div class="star-row"><span class="star-badge">S 背景</span><p>电子脉诊仪含 53×30（1,590）阵元、100Hz 高频采集，腕位偏差导致固定点位频繁漏采；单台云台相机需兼顾步态、问诊与面舌微距。</p></div>
+              <div class="star-row"><span class="star-badge">T 目标</span><p>打造无人值守级自动化视觉采集与跨浮/中/沉三档空间对齐的脉诊解算核心。</p></div>
+              <div class="star-row"><span class="star-badge">A 行动</span><p>MediaPipe 视觉追踪绑定数字人“物理播报结束”回执；脉诊端设计“频谱投票定周期 → 空间相关性评分场拟合主轴 → 搜索三组 3×5（15 阵元）最优区域 → 三档共用坐标对比回放”算法，并与离线 CSV 工具共享核心。</p></div>
+              <div class="star-row"><span class="star-badge res">R 成果</span><p>在腕位偏移与弱压场景下稳定输出可解释热力图与三路同步波形；脱离仓库环境的专项盲测验收实现工作站与 CSV 工具回放编码 <strong>逐字节 100% 一致</strong>。</p></div>
+            </div>
+            <div class="metric-box" style="padding:12px">
+              <img src="./assets/pulse.png" alt="脉诊空间热力图" class="zoomable" style="border-radius:10px; cursor:zoom-in" />
+              <div class="caption">53×30 空间响应热力图与浮/中/沉三路同步波形</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4 -->
+        <div class="star-panel" id="tab-sys">
+          <h3>医疗级可靠性：原子化重采事务、读写分离与单卡算力治理</h3>
+          <div class="star-grid">
+            <div>
+              <div class="star-row"><span class="star-badge">S 背景</span><p>单 GPU 并发运行本地 9B 大模型与实时数字人易触发显存不足；双屏断连重放或单项重拍失败可能导致设备失控与患者档案损毁。</p></div>
+              <div class="star-row"><span class="star-badge">T 目标</span><p>构建达到医院现场连续接诊标准的容错架构与零门槛桌面发布体系。</p></div>
+              <div class="star-row"><span class="star-badge">A 行动</span><p>设计候选隔离区 + CheckPoint 一致性重采事务；医助 WS 控制面与患者只读 SSE 彻底隔离，回执令牌防指令重放；完成单卡显存预算四阶段压测，并建立 AppImage 版本化打包、沙箱演练与无损回退规范。</p></div>
+              <div class="star-row"><span class="star-badge res">R 成果</span><p>稳定交付 Ubuntu 桌面版 <strong>v1.0.13</strong>，保障合作医院连续接诊零数据丢失、历史病案只读免占设备、现场升级随时无损回退。</p></div>
+            </div>
+            <div class="metric-box" style="padding:12px">
+              <img src="./assets/hardware.jpg" alt="软硬一体现场环境" class="zoomable" style="border-radius:10px; cursor:zoom-in" />
+              <div class="caption">单机边缘部署：双屏终端 + 本地推理 + 多模态硬件联调</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KNOWLEDGE BASE & FUTURE AGENT -->
+    <section id="future">
+      <div class="container">
+        <div class="eyebrow">04 · 知识底座与前瞻演进</div>
+        <h2>国标特征体系 × 可控诊断 Agent 蓝图</h2>
+        <p class="lead">
+          基于《证素辨证学》与 <strong>GB/T 16751.2—2021</strong> 搭建 LLM + Embedding 标准化抽取管线，沉淀 <strong>110 观察维度 / 510 参考状态 / 681 主表达 / 5,209 扩展候选</strong>，为下一代可解释诊断 Agent 与名医数字孪生奠定数据基石。
+        </p>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-media contain"><img src="./assets/Agent%20%E7%B3%BB%E7%BB%9F%E5%AF%B9%E6%AF%94%E7%AB%AF%E5%88%B0%E7%AB%AF%E5%A4%A7%E6%A8%A1%E5%9E%8B.png" alt="Agent 对比端到端大模型" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">架构路线思考</div>
+              <h3>为什么坚持可控 Agent 而非黑盒端到端大模型？</h3>
+              <p>从证据可追溯、低幻觉约束、动态补问与专业算法调度四个维度论证医疗级多智能体系统的工程优势。</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-media contain"><img src="./assets/%E8%AF%8A%E6%96%ADAgent.png" alt="诊断 Agent 工作流" class="zoomable" /></div>
+            <div class="card-body">
+              <div class="card-tag">目标工作流设计</div>
+              <h3>四诊证据驱动的动态辨证 Agent</h3>
+              <p>以标准化临床特征为上下文，按当前证据缺项自主规划追问、调用面舌脉算法并输出候选证候推演链。</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="hero-frame" style="margin-top:22px">
+          <img src="./assets/%E4%B8%AA%E6%80%A7%E5%8C%96%E6%95%B0%E5%AD%97%E5%AD%AA%E7%94%9F%E5%8C%BB%E7%94%9F.png" alt="个性化名医数字孪生方案" class="zoomable" style="object-fit:contain; background:#fff; max-height:480px" />
+          <div class="caption">▲ 个性化名医数字孪生架构规划：结合标准四诊底座与专科医师个体辨证偏好</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPABILITY MATRIX & WHITEPAPERS -->
+    <section id="docs">
+      <div class="container">
+        <div class="eyebrow">05 · 全栈能力图谱与技术白皮书</div>
+        <h2>技术 · 产品 · 全栈三维能力矩阵</h2>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:20%">核心能力维度</th>
+                <th style="width:48%">代表性项目产出与业务价值</th>
+                <th style="width:32%">核心技术栈与方法论</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>产品思维与 0→1 交付</strong></td>
+                <td>将零散科研算法重塑为 ToB 工作站 + ToC 算法中台两条产品线；设计 6 步临床 SOP 与医助兜底体系，3 个月进入合作医院真机试用</td>
+                <td>场景建模、双屏 UX 架构、医疗容错设计、跨团队联调与版本化交付</td>
+              </tr>
+              <tr>
+                <td><strong>AI 应用与算法工程</strong></td>
+                <td>LangGraph 状态机将问诊提速 83%；60 次受控实验将抽取准确率提至 100%；视觉算法服务化提速 85%；沉淀 5,209 条国标临床扩展词条</td>
+                <td>Qwen3.5-9B、SGLang、LangGraph、FastAPI、JSON Schema、Embedding</td>
+              </tr>
+              <tr>
+                <td><strong>软硬一体与全栈工程</strong></td>
+                <td>Vue 3 / Electron 双屏桌面端、OpenAvatarChat 实时数字人、MediaPipe 云台追焦、1,590 阵元脉诊算法与单卡显存压测治理</td>
+                <td>Vue 3、Electron、WebSocket/SSE、MediaPipe、V4L2/FFmpeg、串口协议、Docker</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 style="margin-top:52px">深度技术白皮书（6 篇）</h2>
+        <div class="grid-3">
+          <a class="doc-card" href="./docs/architecture.md" target="_blank">
+            <div>
+              <div class="doc-num">DOC 01</div>
+              <h3>系统架构与双屏协同</h3>
+              <p>单会话全局真相源、WS 控制面与 SSE 展示面解耦、三层持久化与多端部署边界。</p>
+            </div>
+            <span class="doc-link">阅读全文 →</span>
+          </a>
+          <a class="doc-card" href="./docs/llm-workflow.md" target="_blank">
+            <div>
+              <div class="doc-num">DOC 02</div>
+              <h3>可控问诊 Agent 与实验</h3>
+              <p>10.70s→1.82s 演进复盘、三态语义 Schema、60 次请求四组方案定量评测。</p>
+            </div>
+            <span class="doc-link">阅读全文 →</span>
+          </a>
+          <a class="doc-card" href="./docs/multimodal.md" target="_blank">
+            <div>
+              <div class="doc-num">DOC 03</div>
+              <h3>多模态硬件与脉诊算法</h3>
+              <p>云台视觉伺服、1,590 阵元频谱投票与跨档空间定位、跨工具逐字节一致验收。</p>
+            </div>
+            <span class="doc-link">阅读全文 →</span>
+          </a>
+          <a class="doc-card" href="./docs/model-serving.md" target="_blank">
+            <div>
+              <div class="doc-num">DOC 04</div>
+              <h3>算法服务中台与提速</h3>
+              <p>20s→3s 内存化常驻改造、检测与分析解耦、4 服务 9 接口双端复用架构。</p>
+            </div>
+            <span class="doc-link">阅读全文 →</span>
+          </a>
+          <a class="doc-card" href="./docs/design-decisions.md" target="_blank">
+            <div>
+              <div class="doc-num">DOC 05</div>
+              <h3>核心架构决策（ADR）</h3>
+              <p>6 项高杠杆技术取舍背后的工程原则 + 国标特征库与诊断 Agent 路线图。</p>
+            </div>
+            <span class="doc-link">阅读全文 →</span>
+          </a>
+          <a class="doc-card" href="./docs/engineering-cases.md" target="_blank">
+            <div>
+              <div class="doc-num">DOC 06</div>
+              <h3>高可用与现场工程交付</h3>
+              <p>原子化重采事务模型、双屏幂等恢复、单卡混合负载治理与 AppImage 发布体系。</p>
+            </div>
+            <span class="doc-link">阅读全文 →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      中医多模态智能诊疗系统 · 0→1 AI 全栈作品集 ｜ 点击任意架构图或实拍图可高清放大查看
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox"><img src="" alt="高清预览" /></div>
+
+  <script>
+    // STAR tabs
+    const tabs = document.querySelectorAll('.star-tab');
+    const panels = document.querySelectorAll('.star-panel');
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.target).classList.add('active');
+      });
+    });
+
+    // Image lightbox
+    const lb = document.getElementById('lightbox');
+    const lbImg = lb.querySelector('img');
+    document.querySelectorAll('.zoomable').forEach(img => {
+      img.addEventListener('click', () => {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lb.classList.add('open');
+      });
+    });
+    lb.addEventListener('click', () => lb.classList.remove('open'));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>
